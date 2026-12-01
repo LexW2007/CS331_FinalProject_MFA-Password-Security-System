@@ -1,0 +1,4 @@
+# Keep the simulated SMS outbox log from being downloaded via the browser
+<FilesMatch "\.(log|sql|md)$">
+    Require all denied
+</FilesMatch>

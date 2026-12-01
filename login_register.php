@@ -3,6 +3,7 @@
 session_start();
 require_once 'config.php';
 require_once 'functions.php';
+require_once 'mfa_lib.php';
 
 if (isset($_POST['register'])) {
     $username = trim($_POST['username']);
@@ -43,27 +44,35 @@ if (isset($_POST['register'])) {
     exit();
 }
 
+/* ---------- LOGIN, step 1 of 2: password ---------- */
 if (isset($_POST['login'])) {
     $username = trim($_POST['username']);
     $password = $_POST['password'];
 
-    $stmt = $conn->prepare("SELECT * FROM allusers WHERE username = ?");
-    $stmt->bind_param("s", $username);
-    $stmt->execute();
-    $result = $stmt->get_result();
+    $user = getUserByUsername($conn, $username);
 
-    if ($result->num_rows > 0) {
-        $user = $result->fetch_assoc();
-        if (password_verify($password, $user['password'])) {
-            $_SESSION['username'] = $username;
-            header("Location: user_page.php");
-            exit();
-        } else {
-            $_SESSION['login_error'] = "Incorrect password. Please try again.";
-            $_SESSION['active_form'] = 'login';
-        }
+    if ($user && $user['is_locked']) {
+        // Don't even test the password while locked: stops brute-forcing through the lockout
+        $_SESSION['login_error'] = lockMessage($user);
+        $_SESSION['active_form'] = 'login';
+    } elseif ($user && password_verify($password, $user['password'])) {
+        // Password OK, but NOT logged in yet. Park the user in a "pending" state.
+        session_regenerate_id(true);
+        $_SESSION['mfa_user_id'] = (int)$user['id'];
+        $_SESSION['mfa_username'] = $user['username'];
+        $_SESSION['mfa_started'] = time();
+
+        // Users without MFA must enroll first; everyone else enters a code
+        header("Location: " . ($user['mfa_enabled'] ? "mfa_verify.php" : "mfa_setup.php"));
+        exit();
     } else {
-        $_SESSION['login_error'] = "Username not found. Please register first.";
+        if ($user) {
+            registerFailure($conn, (int)$user['id']);
+        } else {
+            password_hash($password, PASSWORD_DEFAULT); // burn similar CPU time so timing doesn't reveal valid usernames
+        }
+        // Same message for "no such user" and "wrong password" (no username enumeration)
+        $_SESSION['login_error'] = "Invalid username or password.";
         $_SESSION['active_form'] = 'login';
     }
 
