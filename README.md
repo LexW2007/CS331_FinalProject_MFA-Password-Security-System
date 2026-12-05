@@ -12,15 +12,19 @@ Claude - AI Assistant
 
 ### Setup
 
-1. Start Apache and MySQL in XAMPP.
+1. Clone this repository using: git clone "https://github.com/LexW2007/CS331_FinalProject_MFA-Password-Security-System.git"
 
-2. Create the users_db database.
+2. Download XAMPP if you haven't already.
 
-3. Run the init_table.sql code in phpMyAdmin to create the users table with the security_question and security_answer columns.
+3. Start Apache and MySQL in XAMPP.
 
-4. Paste this project's files into your XAMPP htdocs folder.
+4. Create the users_db database.
 
-5. Visit http://localhost/"project-folder"/index.php
+5. Run the init_table.sql code in phpMyAdmin to create the users table with the security_question and security_answer columns.
+
+6. Paste this project's files into your XAMPP htdocs folder.
+
+7. Visit http://localhost/"project-folder"/index.php
 
 ### Features
 
